@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hikoki / Metabo HPT — Prissök</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8001D;
+    --dark: #080808;
+    --mid: #111;
+    --card: #141414;
+    --border: #1e1e1e;
+    --border2: #2a2a2a;
+    --text: #efefef;
+    --muted: #555;
+    --muted2: #888;
+    --green: #00c853;
+    --yellow: #ffd600;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(232,0,29,0.03) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(232,0,29,0.03) 1px,transparent 1px);
+    background-size:48px 48px;
+    pointer-events:none; z-index:0;
+  }
+  .wrap { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:56px 24px 100px; }
+
+  /* HEADER */
+  .brand-row { display:flex; align-items:center; gap:14px; margin-bottom:6px; }
+  .brand-mark {
+    width:48px; height:48px; background:var(--red);
+    clip-path:polygon(0 0,88% 0,100% 12%,100% 100%,12% 100%,0 88%);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:16px; color:#fff; letter-spacing:0.5px;
+  }
+  h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(44px,9vw,80px); letter-spacing:3px; line-height:0.95; }
+  h1 em { color:var(--red); font-style:normal; }
+  .sub { font-family:'DM Mono',monospace; font-size:10.5px; color:var(--muted); letter-spacing:3px; text-transform:uppercase; margin-top:10px; }
+  .alias-badge {
+    display:inline-flex; align-items:center; gap:6px; margin:14px 0 40px;
+    padding:6px 14px; border:1px solid var(--border2);
+    font-family:'DM Mono',monospace; font-size:10px; color:var(--muted2); letter-spacing:1.5px; text-transform:uppercase;
+  }
+  .alias-badge span { color:var(--yellow); }
+
+  /* SEARCH */
+  .search-box {
+    display:flex; border:1px solid var(--border2); background:var(--mid);
+    margin-bottom:14px; transition:border-color .2s;
+  }
+  .search-box:focus-within { border-color:var(--red); }
+  .input-label {
+    font-family:'DM Mono',monospace; font-size:10px; letter-spacing:2.5px; color:var(--red);
+    text-transform:uppercase; padding:0 16px; display:flex; align-items:center;
+    border-right:1px solid var(--border2); white-space:nowrap;
+  }
+  input[type=text] {
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--text); font-family:'DM Mono',monospace; font-size:20px;
+    letter-spacing:3px; padding:18px 20px; text-transform:uppercase;
+  }
+  input::placeholder { color:var(--muted); letter-spacing:2px; font-size:16px; }
+  .search-btn {
+    background:var(--red); border:none; color:#fff;
+    font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px;
+    padding:0 32px; cursor:pointer; transition:background .15s;
+  }
+  .search-btn:hover { background:#ff1a2e; }
+  .search-btn:disabled { background:#2a2a2a; color:var(--muted); cursor:not-allowed; }
+
+  /* MARKETS */
+  .market-label { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+  .markets { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .chip {
+    display:flex; align-items:center; gap:7px; padding:7px 14px;
+    border:1px solid var(--border2); background:transparent; color:var(--muted2);
+    font-family:'DM Mono',monospace; font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
+    cursor:pointer; transition:all .15s; user-select:none;
+  }
+  .chip .flag { font-size:15px; line-height:1; }
+  .chip:hover { border-color:#444; color:var(--text); }
+  .chip.active { border-color:var(--red); color:var(--text); background:rgba(232,0,29,0.07); }
+  .chip.active .dot { background:var(--red); box-shadow:0 0 6px rgba(232,0,29,0.6); }
+  .dot { width:6px; height:6px; border-radius:50%; background:var(--muted); transition:all .15s; flex-shrink:0; }
+
+  /* STATUS */
+  .status {
+    display:none; align-items:center; gap:12px; padding:14px 18px;
+    border:1px solid var(--border2); background:var(--mid);
+    font-family:'DM Mono',monospace; font-size:11px; color:var(--muted2); letter-spacing:1px;
+    margin-bottom:20px; margin-top:20px;
+  }
+  .status.show { display:flex; }
+  .spinner { width:13px; height:13px; border:2px solid var(--border2); border-top-color:var(--red); border-radius:50%; animation:spin .65s linear infinite; flex-shrink:0; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* LOWEST BANNER */
+  .lowest-banner {
+    display:none; align-items:center; gap:14px; padding:18px 20px;
+    background:rgba(0,200,83,0.06); border:1px solid rgba(0,200,83,0.25);
+    margin-bottom:12px; animation:rise .4s ease forwards;
+  }
+  .lowest-banner.show { display:flex; }
+  .lb-icon { font-size:20px; }
+  .lb-text { flex:1; }
+  .lb-title { font-family:'DM Mono',monospace; font-size:10px; color:var(--green); letter-spacing:2px; text-transform:uppercase; margin-bottom:3px; }
+  .lb-detail { font-size:13px; font-weight:500; }
+  .lb-price { font-family:'Bebas Neue',sans-serif; font-size:32px; color:var(--green); letter-spacing:1px; line-height:1; }
+
+  /* RESULTS META */
+  .results-meta {
+    display:none; justify-content:space-between; align-items:center;
+    padding-bottom:12px; border-bottom:1px solid var(--border2); margin-bottom:2px;
+    font-family:'DM Mono',monospace; font-size:10.5px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase;
+  }
+  .results-meta .qtag { color:var(--red); }
+
+  /* RESULT CARD */
+  .result-list { display:flex; flex-direction:column; }
+  .result-card {
+    display:grid; grid-template-columns:36px 1fr auto auto;
+    align-items:center; gap:18px; padding:16px 18px;
+    border:1px solid var(--border); border-top:none;
+    background:var(--card); text-decoration:none; color:inherit;
+    transition:border-color .15s, background .15s;
+    animation:rise .35s ease forwards; opacity:0; cursor:pointer;
+  }
+  .result-card:first-child { border-top:1px solid var(--border); }
+  .result-card:hover { border-color:rgba(232,0,29,0.35); background:rgba(232,0,29,0.03); }
+  @keyframes rise { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .result-card:nth-child(1){animation-delay:.05s}
+  .result-card:nth-child(2){animation-delay:.10s}
+  .result-card:nth-child(3){animation-delay:.15s}
+  .result-card:nth-child(4){animation-delay:.20s}
+  .result-card:nth-child(5){animation-delay:.25s}
+  .result-card:nth-child(6){animation-delay:.30s}
+  .result-card:nth-child(7){animation-delay:.35s}
+  .result-card:nth-child(8){animation-delay:.40s}
+  .result-card:nth-child(9){animation-delay:.45s}
+  .result-card:nth-child(10){animation-delay:.50s}
+
+  .rank-num { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--border2); text-align:center; line-height:1; }
+  .rank-num.gold { color:#ffd600; }
+  .rank-num.silver { color:#aaa; }
+  .rank-num.bronze { color:#cd7f32; }
+
+  .store-block { min-width:0; }
+  .store-name { font-size:14px; font-weight:500; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .store-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .store-url { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
+
+  .rtag {
+    font-family:'DM Mono',monospace; font-size:9px; letter-spacing:1px;
+    padding:2px 7px; border:1px solid var(--border2); color:var(--muted2);
+    text-transform:uppercase; white-space:nowrap; flex-shrink:0;
+  }
+  .rtag.se { border-color:rgba(0,82,204,.4); color:#5b8fff; }
+  .rtag.no { border-color:rgba(239,43,45,.35); color:#ff7b7c; }
+  .rtag.us { border-color:rgba(255,214,0,.35); color:var(--yellow); }
+  .btag {
+    font-family:'DM Mono',monospace; font-size:9px; letter-spacing:1px;
+    padding:2px 7px; border:1px solid rgba(255,214,0,.3); color:var(--yellow);
+    text-transform:uppercase; white-space:nowrap; flex-shrink:0;
+  }
+
+  .price-block { text-align:right; flex-shrink:0; }
+  .price-val { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:1px; line-height:1; }
+  .price-val.lowest { color:var(--green); }
+  .price-cur { font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+
+  .visit-btn {
+    display:flex; align-items:center; gap:6px; padding:8px 16px;
+    border:1px solid var(--border2); font-family:'DM Mono',monospace; font-size:10px;
+    letter-spacing:1.5px; color:var(--muted2); text-transform:uppercase;
+    text-decoration:none; transition:all .15s; white-space:nowrap; flex-shrink:0;
+  }
+  .visit-btn:hover { border-color:var(--red); color:var(--text); background:rgba(232,0,29,0.1); }
+
+  /* EMPTY */
+  .empty { padding:60px 0; text-align:center; font-family:'DM Mono',monospace; font-size:12px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; line-height:2; display:none; }
+  .empty.show { display:block; }
+  .empty-icon { font-size:36px; margin-bottom:16px; opacity:.4; }
+
+  /* FOOTER */
+  footer { margin-top:60px; padding-top:20px; border-top:1px solid var(--border); font-family:'DM Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1.5px; line-height:1.9; }
+
+  @media(max-width:640px){
+    .result-card{grid-template-columns:30px 1fr auto;gap:12px;}
+    .visit-btn{display:none;}
+    .price-val{font-size:22px;}
+    .store-url{max-width:140px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand-row">
+    <div class="brand-mark">HiK</div>
+    <h1>HIKOKI<br><em>PRISSÖK</em></h1>
+  </div>
+  <p class="sub">Automatisk prisjämförelse — SE · NO · US</p>
+  <div class="alias-badge">USA: <span>METABO HPT</span> — samma produkt, annat varumärke sedan 2018</div>
+
+  <!-- SEARCH -->
+  <div class="search-box">
+    <div class="input-label">Modell</div>
+    <input type="text" id="modelInput" placeholder="DH36DPA · C3610DRA …" autocomplete="off" spellcheck="false" />
+    <button class="search-btn" id="searchBtn" onclick="startSearch()">SÖK</button>
+  </div>
+
+  <p class="market-label">Marknader</p>
+  <div class="markets">
+    <div class="chip active" data-market="se" onclick="toggleMarket(this)"><div class="dot"></div><span class="flag">🇸🇪</span> Sverige</div>
+    <div class="chip active" data-market="no" onclick="toggleMarket(this)"><div class="dot"></div><span class="flag">🇳🇴</span> Norge</div>
+    <div class="chip active" data-market="us" onclick="toggleMarket(this)"><div class="dot"></div><span class="flag">🇺🇸</span> USA (Metabo HPT)</div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status" id="status">
+    <div class="spinner"></div>
+    <span id="statusText">Söker efter priser…</span>
+  </div>
+
+  <!-- LOWEST -->
+  <div class="lowest-banner" id="lowestBanner">
+    <div class="lb-icon">🏆</div>
+    <div class="lb-text">
+      <div class="lb-title">Lägsta pris hittat</div>
+      <div class="lb-detail" id="lowestDetail">—</div>
+    </div>
+    <div class="lb-price" id="lowestPrice">—</div>
+  </div>
+
+  <!-- META -->
+  <div class="results-meta" id="resultsMeta">
+    <span>Resultat för <span class="qtag" id="queryTag"></span></span>
+    <span id="resultCount"></span>
+  </div>
+
+  <!-- LIST -->
+  <div class="result-list" id="resultList"></div>
+
+  <!-- EMPTY -->
+  <div class="empty" id="emptyMsg">
+    <div class="empty-icon">🔍</div>
+    Inga priser hittades.<br>Kontrollera modellnumret och försök igen.
+  </div>
+
+  <footer>
+    PRISER HÄMTAS VIA AI-SÖKNING · KAN VARA UNGEFÄRLIGA · VERIFIERA ALLTID I BUTIK<br>
+    HIKOKI = METABO HPT (USA) · SAMMA PRODUKT, ANNAT VARUMÄRKE SEDAN 2018
+  </footer>
+</div>
+
+<script>
+const MODEL = "claude-sonnet-4-20250514";
+let activeMarkets = new Set(['se','no','us']);
+
+function toggleMarket(el) {
+  const m = el.dataset.market;
+  if (activeMarkets.has(m)) {
+    if (activeMarkets.size === 1) return;
+    activeMarkets.delete(m);
+    el.classList.remove('active');
+  } else {
+    activeMarkets.add(m);
+    el.classList.add('active');
+  }
+}
+
+document.getElementById('modelInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startSearch();
+});
+
+function clear() {
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('resultsMeta').style.display = 'none';
+  document.getElementById('lowestBanner').classList.remove('show');
+  document.getElementById('emptyMsg').classList.remove('show');
+  document.getElementById('emptyMsg').innerHTML = '<div class="empty-icon">🔍</div>Inga priser hittades.<br>Kontrollera modellnumret och försök igen.';
+}
+
+async function startSearch() {
+  const model = document.getElementById('modelInput').value.trim().toUpperCase();
+  if (!model) return;
+  clear();
+  document.getElementById('searchBtn').disabled = true;
+  document.getElementById('status').classList.add('show');
+
+  const markets = [...activeMarkets];
+  const se = markets.includes('se');
+  const no = markets.includes('no');
+  const us = markets.includes('us');
+
+  const marketLines = [];
+  if (se) marketLines.push('- Sweden (Hikoki brand): verktygsexpressen.se, elverktygsproffsen.se, verktygsboden.se, clas ohlson, biltema, byggmax, pricerunner.se, prisjakt.se, jula.se');
+  if (no) marketLines.push('- Norway (Hikoki brand): komplett.no, power.no, clas ohlson, biltema, verktøy1.no, skruvat.no');
+  if (us) marketLines.push('- USA (Metabo HPT brand — same machine as Hikoki): amazon.com, homedepot.com, lowes.com, acmetools.com, toolup.com, toolnut.com');
+
+  const prompt = `You are a power tool price comparison assistant. Use web search to find current retail prices for: "${model}"
+
+Search these markets and stores:
+${marketLines.join('\n')}
+${us ? `\nIMPORTANT: In the USA, Hikoki is sold as "Metabo HPT". Search for "Metabo HPT ${model}" on US stores in addition to "Hikoki ${model}".` : ''}
+
+For each store result with a real price, extract:
+- store: store display name
+- domain: domain only (e.g. amazon.com)
+- url: full product page URL if found, otherwise homepage
+- price: numeric price only (no currency symbol)
+- currency: SEK, NOK, or USD
+- region: SE, NO, or US
+- metaboHPT: true if US Metabo HPT listing, false otherwise
+- availability: "in stock", "out of stock", or "unknown"
+
+Return ONLY a raw JSON object, no markdown fences, no explanation:
+{"model":"${model}","results":[{"store":"...","domain":"...","url":"...","price":0,"currency":"SEK","region":"SE","metaboHPT":false,"availability":"unknown"}]}
+
+Include up to 5 results per market. Only include results where you found an actual price. Sort by price ascending within each region.`;
+
+  document.getElementById('statusText').textContent = `Söker "${model}" på ${markets.length} marknader…`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 1000,
+        tools: [{ type: "web_search_20250305", name: "web_search" }],
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await resp.json();
+    const fullText = (data.content || []).map(b => b.type === 'text' ? b.text : '').join('\n');
+
+    let parsed = null;
+    try {
+      const m = fullText.match(/\{[\s\S]*\}/);
+      if (m) parsed = JSON.parse(m[0]);
+    } catch(e) { console.error('parse', e); }
+
+    document.getElementById('status').classList.remove('show');
+    document.getElementById('searchBtn').disabled = false;
+
+    if (!parsed || !parsed.results || !parsed.results.length) {
+      document.getElementById('emptyMsg').classList.add('show');
+      return;
+    }
+
+    render(parsed, model);
+  } catch(err) {
+    console.error(err);
+    document.getElementById('status').classList.remove('show');
+    document.getElementById('searchBtn').disabled = false;
+    document.getElementById('emptyMsg').innerHTML = '<div class="empty-icon">⚠️</div>Ett fel uppstod.<br>Försök igen om en stund.';
+    document.getElementById('emptyMsg').classList.add('show');
+  }
+}
+
+function render(data, query) {
+  const fx = { SEK:1, NOK:1.05, USD:10.8 };
+  const results = data.results.slice().sort((a,b) => a.price*fx[a.currency] - b.price*fx[b.currency]);
+
+  // Lowest banner
+  const best = results[0];
+  document.getElementById('lowestDetail').textContent = `${best.store} · ${best.region}${best.metaboHPT ? ' (Metabo HPT)' : ''}`;
+  document.getElementById('lowestPrice').textContent = `${best.price.toLocaleString('sv-SE')} ${best.currency}`;
+  document.getElementById('lowestBanner').classList.add('show');
+
+  // Meta
+  const meta = document.getElementById('resultsMeta');
+  meta.style.display = 'flex';
+  document.getElementById('queryTag').textContent = query;
+  document.getElementById('resultCount').textContent = `${results.length} resultat`;
+
+  const list = document.getElementById('resultList');
+  list.innerHTML = '';
+
+  results.forEach((r, i) => {
+    const rankCls = i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const regionLabel = {SE:'🇸🇪 SE',NO:'🇳🇴 NO',US:'🇺🇸 US'}[r.region]||r.region;
+    const href = r.url && r.url.startsWith('http') ? r.url : `https://${r.domain}`;
+
+    const card = document.createElement('a');
+    card.className = 'result-card';
+    card.href = href;
+    card.target = '_blank';
+    card.rel = 'noopener noreferrer';
+
+    card.innerHTML = `
+      <div class="rank-num ${rankCls}">${i+1}</div>
+      <div class="store-block">
+        <div class="store-name">${esc(r.store)}</div>
+        <div class="store-meta">
+          <span class="store-url">${esc(r.domain)}</span>
+          <span class="rtag ${r.region.toLowerCase()}">${regionLabel}</span>
+          ${r.metaboHPT ? '<span class="btag">Metabo HPT</span>' : ''}
+        </div>
+      </div>
+      <div class="price-block">
+        <div class="price-val ${i===0?'lowest':''}">${r.price.toLocaleString('sv-SE')}</div>
+        <div class="price-cur">${r.currency}${r.availability==='out of stock' ? ' · Slutsåld' : ''}</div>
+      </div>
+      <a class="visit-btn" href="${href}" target="_blank" rel="noopener noreferrer">Besök ↗</a>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
